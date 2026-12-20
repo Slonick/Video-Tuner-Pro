@@ -81,6 +81,7 @@ export const KEY_CATEGORY: Record<string, Category> = {
   siteBlacklist: "general",
   viewerAutoEnabled: "general",
   viewerAutoPlaybackOnly: "general",
+  viewerAutoScrollReturn: "general",
   viewerAuto: "general", // legacy global fallback
   viewerAutoGlobal: "general",
   viewerAutoSites: "general",

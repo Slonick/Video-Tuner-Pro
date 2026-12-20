@@ -68,12 +68,18 @@ const VIEWER_PLAYBACK_ANIM_MS = 300;
 const VIEWER_PLAYBACK_BACKDROP_VIDEO_ANIM_MS = 480;
 const VIEWER_PLAYBACK_STABLE_MS = 250;
 
+// Scroll-return keeps the viewer open through a pause, so it overrides
+// playback-follow when both are stored on.
+function followsPlayback(): boolean {
+  return S.viewerAutoPlaybackOnly && !S.viewerAutoScrollReturn;
+}
+
 function viewerAnimationMs(): number {
-  return autoOpenedSession && S.viewerAutoPlaybackOnly ? VIEWER_PLAYBACK_ANIM_MS : VIEWER_ANIM_MS;
+  return autoOpenedSession && followsPlayback() ? VIEWER_PLAYBACK_ANIM_MS : VIEWER_ANIM_MS;
 }
 
 function viewerBackdropVideoAnimationMs(): number {
-  return autoOpenedSession && S.viewerAutoPlaybackOnly
+  return autoOpenedSession && followsPlayback()
     ? VIEWER_PLAYBACK_BACKDROP_VIDEO_ANIM_MS
     : VIEWER_BACKDROP_VIDEO_ANIM_MS;
 }
@@ -1823,7 +1829,7 @@ function showBar(): void {
 function syncPlay(): void {
   if (
     video?.paused &&
-    (playerSurface || (autoOpenedSession && S.viewerAutoPlaybackOnly && !playbackFollowArmed)) &&
+    (playerSurface || (autoOpenedSession && followsPlayback() && !playbackFollowArmed)) &&
     !resumeSurfacePlaybackUsed &&
     Date.now() < resumeSurfacePlaybackUntil
   ) {
@@ -1843,7 +1849,7 @@ function handleViewerPlayState(): void {
     video?.paused &&
     !video.ended &&
     autoOpenedSession &&
-    S.viewerAutoPlaybackOnly &&
+    followsPlayback() &&
     playbackFollowArmed &&
     !exiting
   ) {
@@ -2794,6 +2800,10 @@ let playbackPauseExit = false;
 // The video playback-follow just returned to the page on pause. Its next play
 // press reopens the viewer immediately — see maybeAutoOpenViewer.
 let playbackResume: { el: HTMLVideoElement; identity: string } | null = null;
+let scrollExit = false;
+// The video scroll-return just handed back to the page. Once the page has left
+// the top and comes back to it, the viewer reopens — see the scroll listener.
+let scrollReturn: { el: HTMLVideoElement; identity: string; left: boolean } | null = null;
 // An exit the page forced on us (it yanked the video home, tore the spot down,
 // or force-closed our popover) is not the user dismissing the viewer, so it
 // must not burn the once-per-identity auto-open. The flag is only ever set for
@@ -2895,7 +2905,7 @@ export function maybeAutoOpenViewer(t: HTMLVideoElement): void {
     void enter(S.viewerAuto, t, { autoTriggered: true });
     return;
   }
-  if (S.viewerAutoPlaybackOnly || isYouTube()) {
+  if (followsPlayback() || isYouTube()) {
     const pending = pendingAutoOpen.get(t);
     if (pending?.identity === identity) return;
     if (pending) clearTimeout(pending.timer);
@@ -2958,6 +2968,53 @@ document.addEventListener(
   listenerOptions(true),
 );
 
+// The viewer locks page scroll, so a wheel-down is the only "scroll down" the
+// page can still express while it is open.
+function handleScrollReturnWheel(e: WheelEvent): void {
+  if (!S.viewerAutoScrollReturn || !autoOpenedSession || !fmt || exiting) return;
+  if (e.deltaY <= 0 || e.ctrlKey) return; // ctrl+wheel is pinch-zoom
+  const page = document.scrollingElement ?? document.documentElement;
+  // Nothing below to scroll to: the page could never come back to the top.
+  if (page.scrollHeight - window.innerHeight - window.scrollY < 1) return;
+  for (
+    let n = e.target instanceof Element ? e.target : null;
+    n && n !== document.body && n !== document.documentElement;
+    n = n.parentElement
+  ) {
+    // The wheel belongs to a scrollable menu or chat under the pointer.
+    if (n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY))
+      return;
+  }
+  scrollExit = true;
+  exitViewer();
+}
+
+window.addEventListener(
+  "scroll",
+  () => {
+    const r = scrollReturn;
+    if (!r) return;
+    if (window.scrollY > 0) {
+      r.left = true;
+      return;
+    }
+    if (!r.left) return;
+    scrollReturn = null;
+    if (
+      !S.viewerAutoScrollReturn ||
+      S.siteDisabled ||
+      !S.viewerAutoEnabled ||
+      S.viewerAuto === "off" ||
+      !r.el.isConnected ||
+      r.el.ended ||
+      r.identity !== autoOpenIdentity()
+    )
+      return;
+    void enter(S.viewerAuto, r.el, { autoTriggered: true });
+  },
+  listenerOptions({ passive: true }),
+);
+
 async function enter(
   format: ViewerFormat,
   target?: HTMLVideoElement,
@@ -3004,9 +3061,11 @@ async function enter(
     playbackFollowArmTimer = null;
   }
   autoOpenedSession = opts.autoTriggered === true;
-  playbackFollowArmed = !autoOpenedSession || !S.viewerAutoPlaybackOnly;
+  playbackFollowArmed = !autoOpenedSession || !followsPlayback();
   playbackPauseExit = false;
   playbackResume = null; // a session is opening — the pending resume is served or stale
+  scrollExit = false;
+  scrollReturn = null;
   surfaceVideo = null;
   backdropEl = null;
   surfaceShell = null;
@@ -3113,6 +3172,11 @@ async function enter(
       { capture: true, passive: true, signal: media.signal },
     );
   }
+  window.addEventListener("wheel", handleScrollReturnWheel, {
+    capture: true,
+    passive: true,
+    signal: media.signal,
+  });
   overlay.addEventListener("mousemove", showBar, { passive: true, signal: media.signal });
   // A press on the dim (not on the video or the bar) closes.
   overlay.addEventListener(
@@ -3247,6 +3311,11 @@ export function exitViewer(): void {
       playbackPauseExit && restoredVideo
         ? { el: restoredVideo, identity: videoAutoIdentity }
         : null;
+    scrollReturn =
+      scrollExit && restoredVideo
+        ? { el: restoredVideo, identity: videoAutoIdentity, left: window.scrollY > 0 }
+        : null;
+    scrollExit = false;
     if (!shouldResumeAuto && involuntary && autoOpenedSession) {
       const tries = autoReopenTries.get(videoAutoIdentity) ?? 0;
       if (tries < MAX_AUTO_REOPEN_TRIES) {

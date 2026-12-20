@@ -145,6 +145,8 @@
   "viewerAutoBehavior": { "message": "Поведінка автоматичного режиму" },
   "viewerAutoAlways": { "message": "Завжди" },
   "viewerAutoWhilePlaying": { "message": "Лише під час відтворення" },
+  "viewerAutoScrollReturn": { "message": "Повертати при прокручуванні" },
+  "viewerAutoScrollReturnHint": { "message": "Пауза не згортає відео. Прокручування вниз повертає його на місце, а на початку сторінки воно розгортається знову" },
   "viewerAutoNormal": { "message": "Звичайний" },
   "viewerAutoTheater": { "message": "Театр" },
   "viewerFitAria": { "message": "Режим заповнення" },

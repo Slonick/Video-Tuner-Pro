@@ -145,6 +145,8 @@
   "viewerAutoBehavior": { "message": "स्वचालित मोड का व्यवहार" },
   "viewerAutoAlways": { "message": "हमेशा" },
   "viewerAutoWhilePlaying": { "message": "केवल चलाते समय" },
+  "viewerAutoScrollReturn": { "message": "स्क्रॉल करने पर वापस" },
+  "viewerAutoScrollReturnHint": { "message": "पॉज़ करने पर खुला रहता है। नीचे स्क्रॉल करने पर वीडियो अपनी जगह लौटता है; पेज के शीर्ष पर फिर से फैल जाता है" },
   "viewerAutoNormal": { "message": "सामान्य" },
   "viewerAutoTheater": { "message": "थिएटर" },
   "viewerFitAria": { "message": "भरण मोड" },

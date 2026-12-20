@@ -80,6 +80,9 @@ export const S = {
   // When enabled, an automatically opened viewer follows playback: pause
   // returns to the page and play opens the configured mode again.
   viewerAutoPlaybackOnly: false,
+  // When enabled, an automatically opened viewer stays open through a pause;
+  // scrolling the page down returns it, and the top of the page reopens it.
+  viewerAutoScrollReturn: false,
   // How the pop-out viewer fits video inside its frame.
   viewerFit: "contain" as "contain" | "cover" | "fill",
   viewerFitScope: null as "channel" | "site" | "global" | null,

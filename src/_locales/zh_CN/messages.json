@@ -145,6 +145,8 @@
   "viewerAutoBehavior": { "message": "自动模式行为" },
   "viewerAutoAlways": { "message": "始终" },
   "viewerAutoWhilePlaying": { "message": "仅播放时" },
+  "viewerAutoScrollReturn": { "message": "滚动时还原" },
+  "viewerAutoScrollReturnHint": { "message": "暂停时保持打开。向下滚动会将视频放回原位；回到页面顶部时再次展开" },
   "viewerAutoNormal": { "message": "普通" },
   "viewerAutoTheater": { "message": "剧场" },
   "viewerFitAria": { "message": "填充模式" },

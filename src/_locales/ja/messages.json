@@ -145,6 +145,8 @@
   "viewerAutoBehavior": { "message": "自動モードの動作" },
   "viewerAutoAlways": { "message": "常時" },
   "viewerAutoWhilePlaying": { "message": "再生中のみ" },
+  "viewerAutoScrollReturn": { "message": "スクロールで元に戻す" },
+  "viewerAutoScrollReturnHint": { "message": "一時停止しても閉じません。下にスクロールすると動画が元の位置に戻り、ページ上部で再び拡大します" },
   "viewerAutoNormal": { "message": "通常" },
   "viewerAutoTheater": { "message": "シアター" },
   "viewerFitAria": { "message": "表示モード" },
