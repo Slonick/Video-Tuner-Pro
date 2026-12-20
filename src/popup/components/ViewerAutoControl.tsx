@@ -233,7 +233,7 @@ export const ViewerAutoControl = memo(function ViewerAutoControl({
                 scope={va.scope}
                 saved={va.saved}
                 savedValues={va.savedValues}
-                currentValue={va.mode}
+                currentValue={va.saveValue}
                 fmtValue={(v) => msg(VIEWER_AUTO_LABEL[(v as ViewerAutoMode) || "off"])}
                 hasChannel={!!va.channel}
                 saveLabel={msg("rememberButton")}

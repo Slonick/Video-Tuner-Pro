@@ -23,6 +23,7 @@ export interface UseViewerAuto {
   enabled: boolean;
   mode: ViewerAutoMode;
   pageMode: ViewerAutoMode;
+  saveValue: ViewerAutoMode;
   channel: string | null;
   channelName: string;
   scope: Scope;
@@ -146,9 +147,13 @@ export function useViewerAuto(
     });
   }, [domain, setMode]);
 
+  // Saved scopes only store an auto-open mode. With auto-open off, Save must
+  // still capture the format the user just picked instead of writing "off".
+  const saveValue = mode !== "off" ? mode : pageMode;
+
   const save = useCallback(
     (target: Scope = scope) => {
-      const next = modeRef.current;
+      const next = saveValue;
       const fallback = () =>
         new Promise<boolean>((resolve) => {
           if (target === "channel") {
@@ -163,6 +168,7 @@ export function useViewerAuto(
               return;
             }
             markSaved(target, true, next);
+            setMode(next);
             resolve(true);
           });
         });
@@ -177,12 +183,13 @@ export function useViewerAuto(
             return false;
           }
           markSaved(target, true, next);
+          setMode(next);
           return true;
         });
       }
       return fallback();
     },
-    [scope, hasTab, send, saveFallback, markSaved, refreshSaved],
+    [scope, saveValue, hasTab, send, saveFallback, markSaved, refreshSaved, setMode],
   );
 
   const resetScope = useCallback(
@@ -282,6 +289,7 @@ export function useViewerAuto(
       enabled,
       mode,
       pageMode,
+      saveValue,
       channel,
       channelName,
       scope,
@@ -298,6 +306,7 @@ export function useViewerAuto(
       enabled,
       mode,
       pageMode,
+      saveValue,
       channel,
       channelName,
       scope,

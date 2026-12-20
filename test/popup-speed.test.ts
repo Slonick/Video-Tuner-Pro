@@ -572,6 +572,24 @@ describe("viewer auto-open scope control", () => {
     });
   });
 
+  it("saves the picked format, not off, while auto-open is still disabled", async () => {
+    const { lastCall } = await mountApp({
+      tab: YT,
+      replies: {
+        getViewerAuto: { mode: "off", scope: null, channel: "UCabc", channelName: "Ch" },
+        setViewerState: { success: true, mode: "theater" },
+        rememberViewerAuto: { success: true, mode: "theater" },
+      },
+    });
+    pickViewerAuto("Theater");
+    await flush();
+    await openViewerAutoMenu();
+    row("site")!.click();
+    await flush();
+    expect(lastCall("rememberViewerAuto")).toMatchObject({ scope: "site", mode: "theater" });
+    expect(byId("viewerAutoModeToggle").getAttribute("aria-checked")).toBe("true");
+  });
+
   it("does not mark viewer auto as saved when the page rejects the save", async () => {
     await mountApp({
       tab: YT,
