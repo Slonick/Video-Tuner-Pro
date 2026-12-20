@@ -193,6 +193,7 @@ beforeEach(() => {
   S.siteDisabled = false;
   S.viewerAuto = "off";
   S.viewerAutoPlaybackOnly = false;
+  S.viewerAutoScrollReturn = false;
   S.showRemaining = false;
   S.viewerBackdropVideo = false;
   S.viewerChatMode = "off";
@@ -2427,6 +2428,152 @@ describe("auto pop-out on play", () => {
     v3.play();
     await flush();
     expect(viewerFormat()).toBeNull();
+  });
+});
+
+describe("auto pop-out — return on scroll", () => {
+  function setPage(scrollY: number, scrollHeight = 3000): void {
+    Object.defineProperty(window, "scrollY", { value: scrollY, configurable: true });
+    Object.defineProperty(document.documentElement, "scrollHeight", {
+      value: scrollHeight,
+      configurable: true,
+    });
+  }
+  const scrollTo = (y: number) => {
+    setPage(y);
+    window.dispatchEvent(new Event("scroll"));
+  };
+  const wheel = (deltaY: number, target: EventTarget = document.body, init: WheelEventInit = {}) =>
+    target.dispatchEvent(new WheelEvent("wheel", { deltaY, bubbles: true, ...init }));
+
+  async function autoOpen() {
+    S.viewerAuto = "theater";
+    S.viewerAutoScrollReturn = true;
+    const { v } = makeVideo();
+    installCapture(v);
+    await v.play();
+    await flush();
+    expect(viewerFormat()).toBe("theater");
+    return v;
+  }
+
+  beforeEach(() => setPage(0));
+  afterEach(() => {
+    delete (window as { scrollY?: number }).scrollY;
+    delete (document.documentElement as { scrollHeight?: number }).scrollHeight;
+  });
+
+  it("stays open through a pause, even with playback-only stored on", async () => {
+    vi.useFakeTimers();
+    S.viewerAutoPlaybackOnly = true;
+    const v = await autoOpen();
+    await vi.advanceTimersByTimeAsync(1000); // past any playback-follow arming
+
+    v.pause();
+    await flush();
+    expect(viewerFormat()).toBe("theater");
+  });
+
+  it("returns to the page when the video ends and stays there", async () => {
+    const v = await autoOpen();
+    Object.defineProperty(v, "ended", { value: true, configurable: true });
+    v.dispatchEvent(new Event("ended"));
+    await flush();
+    expect(viewerFormat()).toBeNull();
+
+    scrollTo(400);
+    scrollTo(0);
+    await flush();
+    expect(viewerFormat()).toBeNull();
+  });
+
+  it("returns on a wheel-down and expands again once the page is back at the top", async () => {
+    const v = await autoOpen();
+    wheel(120);
+    await flush();
+    expect(viewerFormat()).toBeNull();
+    expect(document.documentElement.style.overflow).toBe("");
+
+    scrollTo(400);
+    scrollTo(120);
+    await flush();
+    expect(viewerFormat()).toBeNull();
+
+    v.pause(); // a paused video still expands — pause is not a reason to stay small
+    scrollTo(0);
+    await flush();
+    expect(viewerFormat()).toBe("theater");
+  });
+
+  it("waits for the page to leave the top before expanding again", async () => {
+    await autoOpen();
+    wheel(120);
+    await flush();
+    scrollTo(0); // e.g. an overscroll bounce before any real scrolling
+    await flush();
+    expect(viewerFormat()).toBeNull();
+  });
+
+  it("does not reopen on play while the page is scrolled down", async () => {
+    const v = await autoOpen();
+    wheel(120);
+    scrollTo(400);
+    v.pause();
+    await v.play();
+    await flush();
+    expect(viewerFormat()).toBeNull();
+  });
+
+  it("does not expand at the top after the setting is switched off", async () => {
+    await autoOpen();
+    wheel(120);
+    scrollTo(400);
+    S.viewerAutoScrollReturn = false;
+    scrollTo(0);
+    await flush();
+    expect(viewerFormat()).toBeNull();
+  });
+
+  it("ignores wheel-up, pinch-zoom and pages with nothing below", async () => {
+    await autoOpen();
+    wheel(-120);
+    wheel(120, document.body, { ctrlKey: true });
+    setPage(0, window.innerHeight);
+    wheel(120);
+    await flush();
+    expect(viewerFormat()).toBe("theater");
+  });
+
+  it("leaves the wheel to a scrollable element under the pointer", async () => {
+    await autoOpen();
+    const menu = document.createElement("div");
+    menu.style.overflowY = "auto";
+    Object.defineProperty(menu, "scrollHeight", { value: 500 });
+    Object.defineProperty(menu, "clientHeight", { value: 200 });
+    document.body.appendChild(menu);
+    wheel(120, menu);
+    await flush();
+    expect(viewerFormat()).toBe("theater");
+  });
+
+  it("does not close a manually opened viewer", async () => {
+    S.viewerAutoScrollReturn = true;
+    const { v } = makeVideo();
+    h.primary = v;
+    toggleViewer("theater");
+    await flush();
+    expect(viewerFormat()).toBe("theater");
+    wheel(120);
+    await flush();
+    expect(viewerFormat()).toBe("theater");
+  });
+
+  it("keeps the viewer open on a wheel-down while the setting is off", async () => {
+    await autoOpen();
+    S.viewerAutoScrollReturn = false;
+    wheel(120);
+    await flush();
+    expect(viewerFormat()).toBe("theater");
   });
 });
 

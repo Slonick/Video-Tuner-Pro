@@ -145,6 +145,8 @@
   "viewerAutoBehavior": { "message": "Comportement du mode automatique" },
   "viewerAutoAlways": { "message": "Toujours" },
   "viewerAutoWhilePlaying": { "message": "Pendant la lecture" },
+  "viewerAutoScrollReturn": { "message": "Retour au défilement" },
+  "viewerAutoScrollReturnHint": { "message": "La pause ne la ferme pas. Défiler vers le bas remet la vidéo en place ; le haut de la page l'agrandit à nouveau" },
   "viewerAutoNormal": { "message": "Normal" },
   "viewerAutoTheater": { "message": "Théâtre" },
   "viewerFitAria": { "message": "Mode de remplissage" },

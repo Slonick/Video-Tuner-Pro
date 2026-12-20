@@ -175,6 +175,8 @@
   "viewerAutoBehavior": { "message": "Automatic mode behavior" },
   "viewerAutoAlways": { "message": "Always" },
   "viewerAutoWhilePlaying": { "message": "While playing" },
+  "viewerAutoScrollReturn": { "message": "Return on scroll" },
+  "viewerAutoScrollReturnHint": { "message": "Pause keeps it open. Scrolling down returns the video; the top of the page expands it again" },
   "viewerAutoNormal": { "message": "Viewer" },
   "viewerAutoTheater": { "message": "Theater" },
   "viewerFitAria": { "message": "Fill mode" },

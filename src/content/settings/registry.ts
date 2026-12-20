@@ -129,6 +129,11 @@ export const REGISTRY: Entry<unknown>[] = [
     set: (v) => (S.viewerAutoPlaybackOnly = v),
   }),
   entry({
+    key: "viewerAutoScrollReturn",
+    parse: (raw) => raw === true,
+    set: (v) => (S.viewerAutoScrollReturn = v),
+  }),
+  entry({
     key: "viewerBackdropVideo",
     parse: (raw) => raw === true,
     set: (v) => (S.viewerBackdropVideo = v),

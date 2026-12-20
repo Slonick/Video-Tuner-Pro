@@ -572,6 +572,24 @@ describe("viewer auto-open scope control", () => {
     });
   });
 
+  it("saves the picked format, not off, while auto-open is still disabled", async () => {
+    const { lastCall } = await mountApp({
+      tab: YT,
+      replies: {
+        getViewerAuto: { mode: "off", scope: null, channel: "UCabc", channelName: "Ch" },
+        setViewerState: { success: true, mode: "theater" },
+        rememberViewerAuto: { success: true, mode: "theater" },
+      },
+    });
+    pickViewerAuto("Theater");
+    await flush();
+    await openViewerAutoMenu();
+    row("site")!.click();
+    await flush();
+    expect(lastCall("rememberViewerAuto")).toMatchObject({ scope: "site", mode: "theater" });
+    expect(byId("viewerAutoModeToggle").getAttribute("aria-checked")).toBe("true");
+  });
+
   it("does not mark viewer auto as saved when the page rejects the save", async () => {
     await mountApp({
       tab: YT,
@@ -1153,6 +1171,37 @@ describe("viewer auto-open scope control", () => {
     click("viewerFitSetBtn");
     await flush();
     expect(val("channel")).toBeTruthy();
+  });
+
+  it("stores return-on-scroll and locks the pause behavior while it is on", async () => {
+    const { saved } = await mountApp({
+      tab: YT,
+      settings: { viewerAutoPlaybackOnly: true },
+    });
+    click("viewerAutoModeToggle");
+    await flush();
+    const seg = () => Array.from(byId("viewerAutoPlaybackSeg").querySelectorAll("button"));
+    expect(seg().every((b) => !b.disabled)).toBe(true);
+
+    click("viewerAutoScrollReturnToggle");
+    await flush();
+    expect(saved().viewerAutoScrollReturn).toBe(true);
+    expect(byId("viewerAutoScrollReturnToggle").getAttribute("aria-checked")).toBe("true");
+    expect(seg().every((b) => b.disabled)).toBe(true);
+    expect(saved().viewerAutoPlaybackOnly).toBe(true); // the stored choice survives
+
+    click("viewerAutoScrollReturnToggle");
+    await flush();
+    expect(saved().viewerAutoScrollReturn).toBe(false);
+    expect(seg().every((b) => !b.disabled)).toBe(true);
+  });
+
+  it("keeps return-on-scroll off while auto-open is off", async () => {
+    const { saved } = await mountApp({ tab: YT });
+    expect(byId("viewerAutoScrollReturnToggle").hasAttribute("disabled")).toBe(true);
+    click("viewerAutoScrollReturnToggle");
+    await flush();
+    expect(saved().viewerAutoScrollReturn).toBeUndefined();
   });
 
   it("stores the viewer background video toggle globally", async () => {

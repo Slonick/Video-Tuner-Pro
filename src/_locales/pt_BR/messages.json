@@ -145,6 +145,8 @@
   "viewerAutoBehavior": { "message": "Comportamento do modo automático" },
   "viewerAutoAlways": { "message": "Sempre" },
   "viewerAutoWhilePlaying": { "message": "Durante a reprodução" },
+  "viewerAutoScrollReturn": { "message": "Voltar ao rolar" },
+  "viewerAutoScrollReturnHint": { "message": "A pausa não fecha. Rolar para baixo devolve o vídeo ao lugar; no topo da página ele se expande de novo" },
   "viewerAutoNormal": { "message": "Normal" },
   "viewerAutoTheater": { "message": "Teatro" },
   "viewerFitAria": { "message": "Modo de preenchimento" },

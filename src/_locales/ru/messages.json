@@ -127,6 +127,8 @@
   "viewerAutoBehavior": { "message": "Поведение автоматического режима" },
   "viewerAutoAlways": { "message": "Всегда" },
   "viewerAutoWhilePlaying": { "message": "Только при воспроизведении" },
+  "viewerAutoScrollReturn": { "message": "Возвращать при прокрутке" },
+  "viewerAutoScrollReturnHint": { "message": "Пауза не сворачивает видео. Прокрутка вниз возвращает его на место, а в начале страницы оно разворачивается снова" },
   "viewerAutoNormal": { "message": "Обычный" },
   "viewerAutoTheater": { "message": "Театр" },
   "viewerFitAria": { "message": "Режим заполнения" },

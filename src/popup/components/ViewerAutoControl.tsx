@@ -42,6 +42,7 @@ export const ViewerAutoControl = memo(function ViewerAutoControl({
   const sectionRef = useRef<HTMLDivElement>(null);
   const [backdropVideo, setBackdropVideoState] = useState(false);
   const [playbackOnly, setPlaybackOnlyState] = useState(false);
+  const [scrollReturn, setScrollReturnState] = useState(false);
   const { open, toggle, setOpen } = useCardOverlay(sectionRef, slotRef, !blocked && va.enabled);
   useEffect(() => {
     if (forceOpen !== undefined) setOpen(forceOpen);
@@ -49,11 +50,13 @@ export const ViewerAutoControl = memo(function ViewerAutoControl({
   const label = msg("viewerModesLabel") || "Viewer modes";
   const autoLabel = msg("optViewerAutoLabel") || "Auto-open selected mode";
   const backdropLabel = msg("viewerBackdropVideo") || "Background video";
+  const scrollReturnLabel = msg("viewerAutoScrollReturn") || "Return on scroll";
   const autoOpen = va.mode !== "off";
 
-  useStored(["viewerBackdropVideo", "viewerAutoPlaybackOnly"], (r) => {
+  useStored(["viewerBackdropVideo", "viewerAutoPlaybackOnly", "viewerAutoScrollReturn"], (r) => {
     setBackdropVideoState(r.viewerBackdropVideo === true);
     setPlaybackOnlyState(r.viewerAutoPlaybackOnly === true);
+    setScrollReturnState(r.viewerAutoScrollReturn === true);
   });
 
   const setEnabled = (on: boolean) => {
@@ -70,12 +73,20 @@ export const ViewerAutoControl = memo(function ViewerAutoControl({
     });
   };
   const setPlaybackOnly = (value: string) => {
-    if (blocked || !va.enabled || !autoOpen) return;
+    if (blocked || !va.enabled || !autoOpen || scrollReturn) return;
     const next = value === "playing";
     const prev = playbackOnly;
     setPlaybackOnlyState(next);
     STORE.set({ viewerAutoPlaybackOnly: next }, (ok) => {
       if (ok === false) setPlaybackOnlyState(prev);
+    });
+  };
+  const setScrollReturn = (on: boolean) => {
+    if (blocked || !va.enabled || !autoOpen) return;
+    const prev = scrollReturn;
+    setScrollReturnState(on);
+    STORE.set({ viewerAutoScrollReturn: on }, (ok) => {
+      if (ok === false) setScrollReturnState(prev);
     });
   };
   const selectedAutoMode = (): ViewerAutoMode =>
@@ -216,7 +227,7 @@ export const ViewerAutoControl = memo(function ViewerAutoControl({
                 id="viewerAutoPlaybackSeg"
                 className="seg viewer-auto-seg viewer-auto-playback-seg"
                 ariaLabel={msg("viewerAutoBehavior") || "Automatic mode behavior"}
-                disabled={blocked || !va.enabled || !autoOpen}
+                disabled={blocked || !va.enabled || !autoOpen || scrollReturn}
                 items={[
                   { value: "always", label: msg("viewerAutoAlways") || "Always" },
                   {
@@ -224,16 +235,32 @@ export const ViewerAutoControl = memo(function ViewerAutoControl({
                     label: msg("viewerAutoWhilePlaying") || "While playing",
                   },
                 ]}
-                value={playbackOnly ? "playing" : "always"}
+                value={playbackOnly && !scrollReturn ? "playing" : "always"}
                 onChange={setPlaybackOnly}
               />
+              <div className="viewer-mode-option">
+                <span className="viewer-mode-copy">
+                  <strong>{scrollReturnLabel}</strong>
+                  <span>
+                    {msg("viewerAutoScrollReturnHint") ||
+                      "Pause keeps it open. Scrolling down returns the video; the top of the page expands it again"}
+                  </span>
+                </span>
+                <Switch
+                  id="viewerAutoScrollReturnToggle"
+                  checked={scrollReturn}
+                  ariaLabel={scrollReturnLabel}
+                  disabled={blocked || !va.enabled || !autoOpen}
+                  onChange={setScrollReturn}
+                />
+              </div>
             </div>
             <div className="viewer-auto-save">
               <SaveScope
                 scope={va.scope}
                 saved={va.saved}
                 savedValues={va.savedValues}
-                currentValue={va.mode}
+                currentValue={va.saveValue}
                 fmtValue={(v) => msg(VIEWER_AUTO_LABEL[(v as ViewerAutoMode) || "off"])}
                 hasChannel={!!va.channel}
                 saveLabel={msg("rememberButton")}
